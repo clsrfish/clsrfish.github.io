@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0">
+    <channel>
+      <title>Knowledgebase</title>
+      <link>https://clsrfish.github.io</link>
+      <description>最近的10条笔记 on Knowledgebase</description>
+      <generator>Quartz -- quartz.jzhao.xyz</generator>
+      <item>
+    <title>Knowledgebase</title>
+    <link>https://clsrfish.github.io/</link>
+    <guid>https://clsrfish.github.io/</guid>
+    <description><![CDATA[ Welcome to my knowledgebase. Browse notes by tags or explore the graph. ]]></description>
+    <pubDate>Wed, 09 Dec 2026 01:37:46 GMT</pubDate>
+  </item><item>
+    <title>2026-12-08-Fitness-Record-Back</title>
+    <link>https://clsrfish.github.io/190b0207-67dc-4ffc-a8dd-42d77a6cc163</link>
+    <guid>https://clsrfish.github.io/190b0207-67dc-4ffc-a8dd-42d77a6cc163</guid>
+    <description><![CDATA[ 前一天没睡好整体降重，完成全部16组；引体用20kg辅助，杠铃与单臂划船各降一档，恢复弯举 ]]></description>
+    <pubDate>Wed, 09 Dec 2026 01:35:00 GMT</pubDate>
+  </item><item>
+    <title>2026-12-05-AI-Native-工程与知识组织方法论</title>
+    <link>https://clsrfish.github.io/eb5f53e9-086d-4af8-b9a2-4f0c7450f40c</link>
+    <guid>https://clsrfish.github.io/eb5f53e9-086d-4af8-b9a2-4f0c7450f40c</guid>
+    <description><![CDATA[ AI-Native 工程与知识组织方法论：以信息局部性与重力下沉为公理，系统梳理权威本体（隐式 Few-shot 与读/写/审）、上下文分层、测试即 Spec、垂直切片 DAG、分级治理与跨仓库复用。 ]]></description>
+    <pubDate>Tue, 08 Dec 2026 04:38:00 GMT</pubDate>
+  </item><item>
+    <title>2026-12-06-CarPlay连不上与iPhone还原选项整理</title>
+    <link>https://clsrfish.github.io/7fd23692-8a83-4b1a-986c-f7bffd1f3a2c</link>
+    <guid>https://clsrfish.github.io/7fd23692-8a83-4b1a-986c-f7bffd1f3a2c</guid>
+    <description><![CDATA[ 一次 CarPlay 卡在连接中靠「还原网络设置」解决的经历，以及 iPhone「传输或还原」里各个还原选项的实际影响与适用场景。 ]]></description>
+    <pubDate>Sun, 06 Dec 2026 12:22:00 GMT</pubDate>
+  </item><item>
+    <title>2026-12-04-Fitness-Record-Shoulders</title>
+    <link>https://clsrfish.github.io/7da9e0f6-d6d7-49e5-8fc7-b64656d336b7</link>
+    <guid>https://clsrfish.github.io/7da9e0f6-d6d7-49e5-8fc7-b64656d336b7</guid>
+    <description><![CDATA[ 肩训已记16组（绳索下压未填），肩推稳20kg×10×4，侧平举无6kg改8kg，提拉全30kg，弯举回8kg ]]></description>
+    <pubDate>Fri, 04 Dec 2026 17:34:00 GMT</pubDate>
+  </item><item>
+    <title>2026-11-24-Fitness-Record-Back</title>
+    <link>https://clsrfish.github.io/5bfe5be9-ef9e-428d-a493-d798a5d0fc5c</link>
+    <guid>https://clsrfish.github.io/5bfe5be9-ef9e-428d-a493-d798a5d0fc5c</guid>
+    <description><![CDATA[ 背训完成16组，引体全部使用20kg辅助，杠铃和坐姿划船减重 ]]></description>
+    <pubDate>Tue, 01 Dec 2026 08:41:00 GMT</pubDate>
+  </item><item>
+    <title>2026-11-30-Fitness-Record-Back</title>
+    <link>https://clsrfish.github.io/a651cafc-6478-42ee-82e8-f771af8b3194</link>
+    <guid>https://clsrfish.github.io/a651cafc-6478-42ee-82e8-f771af8b3194</guid>
+    <description><![CDATA[ 因器械占用提前至周一练背，完成13组；引体全自重、杠铃划船回60kg，未做弯举，练后饮酒致次日不适 ]]></description>
+    <pubDate>Tue, 01 Dec 2026 08:41:00 GMT</pubDate>
+  </item><item>
+    <title>2026-11-26-Fitness-Record-Legs</title>
+    <link>https://clsrfish.github.io/1451ef8c-c8f5-429d-9ea3-8cbe12b7dc27</link>
+    <guid>https://clsrfish.github.io/1451ef8c-c8f5-429d-9ea3-8cbe12b7dc27</guid>
+    <description><![CDATA[ 晚睡后腿训状态不佳，深蹲降至70kg、硬拉未做，其余三项完成，共13组 ]]></description>
+    <pubDate>Sat, 28 Nov 2026 12:01:00 GMT</pubDate>
+  </item><item>
+    <title>2026-11-27-Fitness-Record-Shoulders</title>
+    <link>https://clsrfish.github.io/bfe1b270-e141-44ff-81f0-a08ca9dcd344</link>
+    <guid>https://clsrfish.github.io/bfe1b270-e141-44ff-81f0-a08ca9dcd344</guid>
+    <description><![CDATA[ 肩训完成19组，肩推20kg四组十次且自述RIR 2-3，多项辅助动作加重 ]]></description>
+    <pubDate>Sat, 28 Nov 2026 12:01:00 GMT</pubDate>
+  </item><item>
+    <title>2026-11-23-Fitness-Record-Chest</title>
+    <link>https://clsrfish.github.io/6e67b36e571645e9b0d212850dc1eb0c</link>
+    <guid>https://clsrfish.github.io/6e67b36e571645e9b0d212850dc1eb0c</guid>
+    <description><![CDATA[ 胸训完成15组，卧推试做65kg八次，上斜20kg完成四组十次 ]]></description>
+    <pubDate>Tue, 24 Nov 2026 02:03:00 GMT</pubDate>
+  </item>
+    </channel>
+  </rss>
