@@ -133,19 +133,27 @@ jobs:
           mv /tmp/quartz-content /tmp/quartz/content
           cp quartz.config.yaml /tmp/quartz/quartz.config.yaml
 
-      - name: Cache npm dependencies
+      - name: Cache Quartz dependencies and plugins
+        id: quartz-cache
         uses: actions/cache@v4
         with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-${{ hashFiles('/tmp/quartz/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
+          path: |
+            /tmp/quartz/node_modules
+            /tmp/quartz/.quartz
+            /tmp/quartz/.quartz-cache
+            /tmp/quartz/quartz.lock.json
+          key: quartz-v5-${{ runner.os }}-${{ hashFiles('/tmp/quartz/package-lock.json', 'quartz.config.yaml') }}
 
-      - name: Install dependencies and build
+      - name: Install Quartz dependencies and plugins
+        if: steps.quartz-cache.outputs.cache-hit != 'true'
         run: |
           cd /tmp/quartz
           npm ci --no-audit --no-fund
           npx quartz plugin install --from-config
+
+      - name: Build Quartz site
+        run: |
+          cd /tmp/quartz
           set +e
           npx quartz build > /tmp/quartz-build.log 2>&1
           BUILD_STATUS=$?
