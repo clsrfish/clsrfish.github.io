@@ -127,11 +127,14 @@ jobs:
           rm -rf _kb /tmp/obsidian.log /tmp/obsidian.pid "$HOME/.config/obsidian"
 
       - name: Clone Quartz
+        id: clone-quartz
         run: |
           git clone --depth 1 -b "$QUARTZ_BRANCH" https://github.com/jackyzha0/quartz.git /tmp/quartz
           rm -rf /tmp/quartz/content
           mv /tmp/quartz-content /tmp/quartz/content
           cp quartz.config.yaml /tmp/quartz/quartz.config.yaml
+          KEY=$(sha256sum /tmp/quartz/package-lock.json quartz.config.yaml | sha256sum | cut -d' ' -f1)
+          echo "cache-key=quartz-v5-${RUNNER_OS}-${KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Cache Quartz dependencies and plugins
         id: quartz-cache
@@ -142,7 +145,7 @@ jobs:
             /tmp/quartz/.quartz
             /tmp/quartz/.quartz-cache
             /tmp/quartz/quartz.lock.json
-          key: quartz-v5-${{ runner.os }}-${{ hashFiles('/tmp/quartz/package-lock.json', 'quartz.config.yaml') }}
+          key: ${{ steps.clone-quartz.outputs.cache-key }}
 
       - name: Install Quartz dependencies and plugins
         if: steps.quartz-cache.outputs.cache-hit != 'true'
