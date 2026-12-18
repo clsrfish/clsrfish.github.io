@@ -1,0 +1,116 @@
+name: Deploy Quartz site
+
+on:
+  schedule:
+    # Daily at 04:00 Asia/Shanghai (20:00 UTC)
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types:
+      - deploy-knowledgebase
+  push:
+    branches:
+      - master
+
+env:
+  TZ: Asia/Shanghai
+  QUARTZ_BRANCH: v5
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site config
+        uses: actions/checkout@v4
+
+      - name: Checkout private knowledgebase (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: clsrfish/knowledgebase
+          ref: master
+          ssh-key: ${{ secrets.KB_DEPLOY_KEY }}
+          fetch-depth: 1
+          persist-credentials: false
+          path: _kb
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Clone Quartz
+        run: git clone --depth 1 -b "$QUARTZ_BRANCH" https://github.com/jackyzha0/quartz.git /tmp/quartz
+
+      - name: Prepare publishable content only
+        run: |
+          node prepare-content.mjs _kb /tmp/quartz/content
+          rm -rf _kb
+          cp quartz.config.yaml /tmp/quartz/quartz.config.yaml
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('/tmp/quartz/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install dependencies and build
+        run: |
+          cd /tmp/quartz
+          npm ci --no-audit --no-fund
+          npx quartz plugin install --from-config
+          set +e
+          npx quartz build > /tmp/quartz-build.log 2>&1
+          BUILD_STATUS=$?
+          set -e
+          # Redact broken-link target lines so public CI logs never leak unpublished note slugs/paths
+          grep -Ev '^ℹ \[links\]|removed by filter|Run with --verbose' /tmp/quartz-build.log || true
+          rm -f /tmp/quartz-build.log
+          exit $BUILD_STATUS
+
+      - name: Enhance YouTube and X embeds
+        run: node enhance-embeds.mjs /tmp/quartz/public
+
+      - name: Verify no unpublished directories leaked
+        run: |
+          for forbidden in .git Inbox Journal Templates Dashboards Assets; do
+            if [ -e "/tmp/quartz/public/$forbidden" ]; then
+              echo "Forbidden path found in build output: $forbidden" >&2
+              exit 1
+            fi
+          done
+
+      - name: Cleanup private workspace
+        if: always()
+        run: rm -rf _kb /tmp/quartz/content /tmp/quartz-build.log
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/quartz/public
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
