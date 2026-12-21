@@ -13,8 +13,9 @@ const googleVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION?.trim
 const bingVerification = import.meta.env.PUBLIC_BING_SITE_VERIFICATION?.trim();
 
 const isArticle = Boolean(entryData.relPath);
+const isNoteArticle = isArticle && entryData.folder === "Notes";
 const isHome = pathname === "/" || pathname === "/index.html";
-const markdownHref = isArticle ? `${pathname.replace(/\/?$/, "/")}index.md` : null;
+const markdownHref = isNoteArticle ? `${pathname.replace(/\/?$/, "/")}index.md` : null;
 const coverUrl =
   typeof entryData.cover === "string" && entryData.cover
     ? new URL(entryData.cover, siteOrigin).toString()

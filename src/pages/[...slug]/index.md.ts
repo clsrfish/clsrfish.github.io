@@ -1,11 +1,12 @@
 import type { APIRoute, GetStaticPaths } from "astro";
+import { renderPortableMarkdown } from "../../lib/markdown";
 import { AUTHOR, SITE } from "../../lib/site.mjs";
 import { formatDate, getPublishedNotes, type VaultNote } from "../../lib/vault";
 
 export const prerender = true;
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const notes = await getPublishedNotes();
+  const notes = (await getPublishedNotes()).filter((n) => n.folder === "Notes");
   return notes.map((note) => ({
     params: { slug: note.slug },
     props: { note },
@@ -32,7 +33,7 @@ export const GET: APIRoute = ({ props }) => {
   if (note.description) parts.push(`> ${note.description}`);
   parts.push(metaLines.join("\n"));
 
-  const body = (note.entry.body ?? "").trim();
+  const body = renderPortableMarkdown(note.entry.body ?? "", note.relPath, baseUrl);
   if (body) parts.push(body);
 
   return new Response(`${parts.join("\n\n")}\n`, {

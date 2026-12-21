@@ -1,74 +1,55 @@
 import type { APIRoute } from "astro";
 import { AUTHOR, SITE } from "../lib/site.mjs";
-import { CATEGORY_META, getPublishedNotes, type VaultNote } from "../lib/vault";
+import { CATEGORY_META, getPublishedNotes } from "../lib/vault";
 
 export const prerender = true;
 
-function cleanInline(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
-}
-
-function escapeLinkLabel(text: string): string {
-  return cleanInline(text).replace(/[\[\]]/g, (ch) => `\\${ch}`);
-}
-
-function formatNoteItem(note: VaultNote): string {
-  const label = escapeLinkLabel(note.title);
-  const desc = cleanInline(note.description);
-  return desc ? `- [${label}](${note.slug}/index.md): ${desc}` : `- [${label}](${note.slug}/index.md)`;
-}
-
 export const GET: APIRoute = async () => {
-  const allNotes = (await getPublishedNotes()).filter((n) => n.folder === "Notes");
+  const notes = (await getPublishedNotes()).filter((n) => n.folder === "Notes");
   const baseUrl = SITE.url.endsWith("/") ? SITE.url : `${SITE.url}/`;
 
-  const grouped = new Map<string, VaultNote[]>();
-  const uncategorized: VaultNote[] = [];
-
-  for (const note of allNotes) {
-    if (note.category && CATEGORY_META[note.category]) {
-      const list = grouped.get(note.category) ?? [];
-      list.push(note);
-      grouped.set(note.category, list);
-    } else {
-      uncategorized.push(note);
-    }
+  const counts = new Map<string, number>();
+  for (const note of notes) {
+    const key = note.category && CATEGORY_META[note.category] ? note.category : note.category || "Other";
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
+
+  const orderedKeys = [
+    ...Object.entries(CATEGORY_META)
+      .sort((a, b) => a[1].order - b[1].order)
+      .map(([key]) => key)
+      .filter((key) => (counts.get(key) ?? 0) > 0),
+    ...[...counts.keys()]
+      .filter((key) => !CATEGORY_META[key])
+      .sort((a, b) => (a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b))),
+  ];
+
+  const categoryLinks = orderedKeys.map((key) => {
+    const meta = CATEGORY_META[key];
+    const label = meta?.label ?? key;
+    const desc = meta?.desc ? `${meta.desc}（${counts.get(key)} 篇）` : `${counts.get(key)} 篇笔记`;
+    return `- [${label}](${baseUrl}categories/${encodeURIComponent(key)}.md): ${desc}`;
+  });
 
   const sections: string[] = [
     `# ${SITE.brandName}`,
     `> ${SITE.description}`,
-    `Base URL: ${baseUrl}`,
     [
-      `- **Author**: ${AUTHOR.name} ([Website](${baseUrl}), [X (@${AUTHOR.name})](${AUTHOR.x}), [GitHub](${AUTHOR.github}))`,
-      "- **Organization**: 按 PARA（Projects / Areas / Resources / Archive）组织的个人公开知识库，以简体中文为主。",
-      `- **Citation**: 引用站内观点、实测结论或方法论时，请保留作者署名 \`${AUTHOR.name}\` 及对应文章的永久链接（\`${baseUrl}<uuid>/\`）。`,
+      `- Author: ${AUTHOR.name} ([Website](${baseUrl}), [X (@${AUTHOR.name})](${AUTHOR.x}), [GitHub](${AUTHOR.github}))`,
+      `- Citation: 引用站内内容请署名 \`${AUTHOR.name}\` 并附原文链接（\`${baseUrl}<uuid>/\`），单页纯 Markdown 见 \`${baseUrl}<uuid>/index.md\`。`,
     ].join("\n"),
-  ];
-
-  const orderedCategories = Object.entries(CATEGORY_META).sort((a, b) => a[1].order - b[1].order);
-  for (const [key, meta] of orderedCategories) {
-    const items = grouped.get(key);
-    if (!items || items.length === 0) continue;
-    sections.push(`## ${meta.label}\n\n${meta.desc}\n\n${items.map(formatNoteItem).join("\n")}`);
-  }
-
-  if (uncategorized.length > 0) {
-    sections.push(`## Other\n\n${uncategorized.map(formatNoteItem).join("\n")}`);
-  }
-
-  sections.push(
+    `## Categories\n\n${categoryLinks.join("\n")}`,
     [
       "## Optional",
       "",
-      `- [All Notes](notes/): 按时间倒序浏览全部已发布笔记`,
-      `- [Categories (PARA)](categories/): 按 Projects / Areas / Resources / Archive 浏览`,
-      `- [Tags](tags/): 按主题标签检索笔记`,
-      `- [RSS Feed](rss.xml): 订阅最新更新`,
+      `- [All Notes](${baseUrl}notes/): 全部已发布笔记列表`,
+      `- [Tags](${baseUrl}tags/): 按标签检索笔记`,
+      `- [RSS Feed](${baseUrl}rss.xml): 最新更新订阅`,
+      `- [Sitemap](${baseUrl}sitemap-index.xml): 完整站点地图`,
       `- [X (@${AUTHOR.name})](${AUTHOR.x}): ${AUTHOR.name} 的 X 主页`,
-      `- [GitHub](${AUTHOR.github}): ${AUTHOR.name} 的 GitHub 主页与开源项目`,
+      `- [GitHub](${AUTHOR.github}): ${AUTHOR.name} 的 GitHub 主页`,
     ].join("\n"),
-  );
+  ];
 
   return new Response(`${sections.join("\n\n")}\n`, {
     headers: { "Content-Type": "text/plain; charset=utf-8" },
