@@ -101,8 +101,8 @@ export async function getPublishedNotes(): Promise<VaultNote[]> {
   });
 
   list.sort((a, b) => {
-    const ta = (a.updated ?? a.created)?.getTime() ?? 0;
-    const tb = (b.updated ?? b.created)?.getTime() ?? 0;
+    const ta = (a.created ?? a.updated)?.getTime() ?? 0;
+    const tb = (b.created ?? b.updated)?.getTime() ?? 0;
     return tb - ta;
   });
 

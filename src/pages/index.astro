@@ -50,7 +50,7 @@ const topTags = [...tagCounts.entries()]
 
   <section>
     <div class="section-head">
-      <h2>最近更新</h2>
+      <h2>最新笔记</h2>
       <a href="/notes">全部笔记 →</a>
     </div>
     <ul class="note-list">
@@ -58,7 +58,7 @@ const topTags = [...tagCounts.entries()]
         <li class="note-item">
           <div class="note-item-row">
             <a class="note-item-title" href={`/${n.slug}`}>{n.title}</a>
-            <time class="note-item-date">{formatDate(n.updated)}</time>
+            <time class="note-item-date">{formatDate(n.created ?? n.updated)}</time>
           </div>
           {n.description && <p class="note-item-desc">{n.description}</p>}
         </li>

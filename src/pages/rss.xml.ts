@@ -11,7 +11,7 @@ export async function GET(context: APIContext) {
     items: notes.slice(0, 50).map((n) => ({
       title: n.title,
       description: n.description,
-      pubDate: n.updated ?? n.created ?? new Date(),
+      pubDate: n.created ?? n.updated ?? new Date(),
       link: `/${n.slug}/`,
     })),
   });
