@@ -44,6 +44,48 @@ function parseYouTube(url) {
   return null;
 }
 
+function parseBilibili(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, "");
+    if (host === "player.bilibili.com") {
+      const embed = new URL(u.toString());
+      embed.protocol = "https:";
+      if (!embed.searchParams.has("autoplay")) embed.searchParams.set("autoplay", "0");
+      const bvid = embed.searchParams.get("bvid");
+      const aid = embed.searchParams.get("aid");
+      const watch = bvid
+        ? `https://www.bilibili.com/video/${bvid}`
+        : aid
+          ? `https://www.bilibili.com/video/av${aid}`
+          : url;
+      return { embed: embed.toString(), watch };
+    }
+    if (host === "bilibili.com" || host === "m.bilibili.com") {
+      const page = u.searchParams.get("p") || "1";
+      const bvMatch = u.pathname.match(/\/video\/(BV[0-9A-Za-z]+)/i);
+      if (bvMatch) {
+        const bvid = bvMatch[1];
+        return {
+          embed: `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bvid)}&page=${encodeURIComponent(page)}&autoplay=0&high_quality=1`,
+          watch: url,
+        };
+      }
+      const avMatch = u.pathname.match(/\/video\/av(\d+)/i);
+      if (avMatch) {
+        const aid = avMatch[1];
+        return {
+          embed: `https://player.bilibili.com/player.html?aid=${encodeURIComponent(aid)}&page=${encodeURIComponent(page)}&autoplay=0&high_quality=1`,
+          watch: url,
+        };
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function isTweetUrl(url) {
   try {
     const u = new URL(url);
@@ -79,6 +121,15 @@ export default function remarkObsidian() {
         parent.children[index] = {
           type: "html",
           value: `<div class="embed-video"><iframe src="${esc(yt.embed)}" title="${esc(node.alt || "YouTube video")}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><p class="embed-fallback"><a href="${esc(yt.watch)}" target="_blank" rel="noopener noreferrer">YouTube: ${esc(yt.watch)}</a></p></div>`,
+        };
+        return;
+      }
+
+      const bili = parseBilibili(url);
+      if (bili) {
+        parent.children[index] = {
+          type: "html",
+          value: `<div class="embed-video"><iframe src="${esc(bili.embed)}" title="${esc(node.alt || "Bilibili video")}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-top-navigation allow-same-origin allow-forms allow-scripts" allowfullscreen></iframe><p class="embed-fallback"><a href="${esc(bili.watch)}" target="_blank" rel="noopener noreferrer">Bilibili: ${esc(bili.watch)}</a></p></div>`,
         };
         return;
       }
