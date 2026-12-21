@@ -1,11 +1,12 @@
 ---
 import Default from "@astrojs/starlight/components/Footer.astro";
+import { AUTHOR, SITE } from "../lib/site.mjs";
 ---
 
 <Default {...Astro.props} />
 
 <div class="kb-site-footer not-content">
-  <span>clsrfish · KnowledgeBase</span>
+  <span>{AUTHOR.name} · {SITE.title}</span>
   <span>
     <a href="/rss.xml">RSS</a> · <a href="/sitemap-index.xml">Sitemap</a> · <a href="/llms.txt">llms.txt</a>
   </span>
