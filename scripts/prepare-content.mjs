@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { excalidrawToSvg } from "./excalidraw-to-svg.mjs";
+import excalirender from "excalirender";
 
 const [srcDir, projectDir = process.cwd()] = process.argv.slice(2);
 if (!srcDir) {
@@ -194,8 +194,7 @@ for (const rel of attachments) {
     const svgOut = path.join(projectDir, "public", svgRel);
     fs.mkdirSync(path.dirname(svgOut), { recursive: true });
     try {
-      const svg = excalidrawToSvg(fs.readFileSync(srcPath, "utf8"));
-      fs.writeFileSync(svgOut, svg, "utf8");
+      await excalirender(srcPath, { output: svgOut });
       excalidrawSvgMap[rel] = svgRel;
       convertedExcalidraw++;
     } catch {
