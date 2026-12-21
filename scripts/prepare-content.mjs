@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import excalirender from "excalirender";
+import { dump as yamlDump } from "js-yaml";
 
 const [srcDir, projectDir = process.cwd()] = process.argv.slice(2);
 if (!srcDir) {
@@ -72,6 +73,7 @@ const attachments = new Set();
 const linkMap = {};
 const backlinks = {};
 const embedMap = {};
+const coverMap = {};
 
 for (const n of notes) {
   const f = app.vault.getAbstractFileByPath(n.path);
@@ -110,14 +112,33 @@ for (const n of notes) {
     }
   }
 
+  const rawCover = n.frontmatter?.cover;
+  if (typeof rawCover === "string" && rawCover.trim()) {
+    const trimmed = rawCover.trim();
+    if (/^https?:\\/\\//i.test(trimmed)) {
+      coverMap[n.path] = trimmed;
+    } else {
+      const wikiMatch = trimmed.match(/^!?\\[\\[([^\\]|#]+)/);
+      const candidate = (wikiMatch ? wikiMatch[1] : trimmed).replace(/^(?:\\.\\.\\/|\\.\\/)+/, "").trim();
+      const dest = app.metadataCache.getFirstLinkpathDest(candidate, n.path);
+      if (dest && dest.path.startsWith("Attachments/")) {
+        attachments.add(dest.path);
+        coverMap[n.path] = dest.path;
+      } else if (candidate.startsWith("Attachments/")) {
+        attachments.add(candidate);
+        coverMap[n.path] = candidate;
+      }
+    }
+  }
+
   linkMap[n.path] = perFileLinks;
   embedMap[n.path] = perFileEmbeds;
 }
 
-JSON.stringify({ notes, attachments: [...attachments], linkMap, embedMap, backlinks });
+JSON.stringify({ notes, attachments: [...attachments], linkMap, embedMap, backlinks, coverMap });
 `;
 
-const { notes, attachments, linkMap, embedMap, backlinks } = obsidianEval(queryCode);
+const { notes, attachments, linkMap, embedMap, backlinks, coverMap } = obsidianEval(queryCode);
 
 function deriveTitle(basename, fm, body) {
   if (typeof fm.title === "string" && fm.title.trim()) return fm.title.trim();
@@ -140,47 +161,44 @@ function parseCategory(fm) {
   return m ? m[1].trim() : raw.trim() || null;
 }
 
-const contentDir = path.join(projectDir, "src", "content", "notes");
+function normalizeTags(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map((v) => String(v).trim()).filter(Boolean);
+  if (typeof raw === "string") return [raw.trim()].filter(Boolean);
+  return [];
+}
+
+function toIsoDate(val) {
+  if (!val) return undefined;
+  if (val instanceof Date && !Number.isNaN(val.getTime())) return val.toISOString();
+  const d = new Date(String(val));
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
+function encodeUrlPath(p) {
+  return "/" + p.split("/").map((seg) => encodeURIComponent(seg)).join("/");
+}
+
+function stripDuplicateLeadingH1(body, title) {
+  const match = body.match(/^\s*#\s+(.+?)\s*(?:\r?\n|$)/);
+  if (match && match[1].trim() === title.trim()) {
+    return body.slice(match[0].length).replace(/^\r?\n/, "");
+  }
+  return body;
+}
+
+const contentDir = path.join(projectDir, "src", "content", "docs");
 const attachmentsOutDir = path.join(projectDir, "public", "Attachments");
 const dataDir = path.join(projectDir, "src", "data");
 
 fs.rmSync(contentDir, { recursive: true, force: true });
+fs.rmSync(path.join(projectDir, "src", "content", "notes"), { recursive: true, force: true });
 fs.rmSync(attachmentsOutDir, { recursive: true, force: true });
 fs.rmSync(path.join(projectDir, ".astro"), { recursive: true, force: true });
 fs.rmSync(path.join(projectDir, "node_modules", ".astro"), { recursive: true, force: true });
 fs.mkdirSync(contentDir, { recursive: true });
 fs.mkdirSync(attachmentsOutDir, { recursive: true });
 fs.mkdirSync(dataDir, { recursive: true });
-
-const byPath = {};
-const bySlug = {};
-const tweetUrls = new Set();
-
-for (const n of notes) {
-  const srcPath = path.join(srcDir, n.path);
-  if (!fs.existsSync(srcPath)) continue;
-  const rawText = fs.readFileSync(srcPath, "utf8");
-  const fmMatch = rawText.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
-  const body = fmMatch ? rawText.slice(fmMatch[0].length) : rawText;
-
-  const slug = deriveSlug(n.path, n.frontmatter);
-  const title = deriveTitle(n.basename, n.frontmatter, body);
-  const category = parseCategory(n.frontmatter);
-
-  byPath[n.path] = {
-    path: n.path,
-    slug,
-    title,
-    category,
-    folder: n.folder,
-    description: typeof n.frontmatter.description === "string" ? n.frontmatter.description : "",
-  };
-  bySlug[slug] = byPath[n.path];
-
-  const outPath = path.join(contentDir, n.path);
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, rawText, "utf8");
-}
 
 let convertedExcalidraw = 0;
 const excalidrawSvgMap = {};
@@ -209,9 +227,130 @@ for (const rel of attachments) {
   }
 }
 
+const byPath = {};
+const bySlug = {};
+const notesForSidebar = [];
+
+for (const n of notes) {
+  const srcPath = path.join(srcDir, n.path);
+  if (!fs.existsSync(srcPath)) continue;
+  const rawText = fs.readFileSync(srcPath, "utf8");
+  const fmMatch = rawText.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  const rawBody = fmMatch ? rawText.slice(fmMatch[0].length) : rawText;
+
+  const slug = deriveSlug(n.path, n.frontmatter);
+  const title = deriveTitle(n.basename, n.frontmatter, rawBody);
+  const category = parseCategory(n.frontmatter);
+  const description = typeof n.frontmatter.description === "string" ? n.frontmatter.description.trim() : "";
+  const tags = normalizeTags(n.frontmatter.tags);
+  const created = toIsoDate(n.frontmatter.created);
+  const updated = toIsoDate(n.frontmatter.updated) ?? created;
+
+  let cover;
+  const resolvedCover = coverMap[n.path];
+  if (resolvedCover) {
+    if (/^https?:\/\//i.test(resolvedCover)) {
+      cover = resolvedCover;
+    } else {
+      const finalCoverPath = excalidrawSvgMap[resolvedCover] || resolvedCover;
+      cover = encodeUrlPath(finalCoverPath);
+    }
+  }
+
+  byPath[n.path] = {
+    path: n.path,
+    slug,
+    title,
+    category,
+    folder: n.folder,
+    description,
+    cover: cover ?? null,
+    created: created ?? null,
+    updated: updated ?? null,
+  };
+  bySlug[slug] = byPath[n.path];
+
+  if (n.folder === "Notes") {
+    notesForSidebar.push({
+      title,
+      slug,
+      category: category || "未分类",
+      sortTime: new Date(created ?? updated ?? 0).getTime(),
+    });
+  }
+
+  const starlightFm = {
+    title,
+    slug,
+    ...(description ? { description } : {}),
+    ...(category ? { category } : {}),
+    ...(tags.length > 0 ? { tags } : {}),
+    ...(created ? { created } : {}),
+    ...(updated ? { updated } : {}),
+    ...(cover ? { cover } : {}),
+    relPath: n.path,
+    folder: n.folder,
+  };
+
+  const body = stripDuplicateLeadingH1(rawBody, title);
+  const serialized = `---\n${yamlDump(starlightFm, { lineWidth: -1 })}---\n\n${body}`;
+
+  const outPath = path.join(contentDir, n.path);
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, serialized, "utf8");
+}
+
+const CATEGORY_ORDER = ["Projects", "Areas", "Resources", "Archive"];
+const grouped = new Map();
+for (const item of notesForSidebar) {
+  if (!grouped.has(item.category)) grouped.set(item.category, []);
+  grouped.get(item.category).push(item);
+}
+
+const orderedCategories = [...grouped.keys()].sort((a, b) => {
+  const ia = CATEGORY_ORDER.indexOf(a);
+  const ib = CATEGORY_ORDER.indexOf(b);
+  if (ia !== -1 && ib !== -1) return ia - ib;
+  if (ia !== -1) return -1;
+  if (ib !== -1) return 1;
+  return a.localeCompare(b, "zh-CN");
+});
+
+const sidebar = [
+  {
+    label: "导览",
+    items: [
+      { label: "首页", link: "/" },
+      { label: "全部笔记", link: "/notes/" },
+      { label: "分类总览", link: "/categories/" },
+      { label: "标签云", link: "/tags/" },
+    ],
+  },
+  ...orderedCategories.map((cat) => {
+    const items = grouped
+      .get(cat)
+      .sort((a, b) => b.sortTime - a.sortTime)
+      .map((item) => ({
+        label: item.title,
+        link: `/${item.slug}/`,
+      }));
+    return {
+      label: `${cat} (${items.length})`,
+      collapsed: true,
+      items,
+    };
+  }),
+];
+
 fs.writeFileSync(
   path.join(dataDir, "vault-graph.json"),
   JSON.stringify({ byPath, bySlug, linkMap, embedMap, backlinks, excalidrawSvgMap }, null, 2),
+  "utf8"
+);
+
+fs.writeFileSync(
+  path.join(dataDir, "sidebar.json"),
+  JSON.stringify(sidebar, null, 2),
   "utf8"
 );
 

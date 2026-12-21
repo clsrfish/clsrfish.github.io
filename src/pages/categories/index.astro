@@ -1,5 +1,5 @@
 ---
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { CATEGORY_META, getPublishedNotes } from "../../lib/vault";
 
 const notes = (await getPublishedNotes()).filter((n) => n.folder === "Notes");
@@ -19,21 +19,24 @@ const categories = [...counts.entries()]
   .sort((a, b) => a.order - b.order || b.count - a.count);
 ---
 
-<BaseLayout title="分类">
-  <section class="hero">
-    <h1>分类</h1>
-    <p>按 PARA 体系组织的知识领域。</p>
-  </section>
+<StarlightPage
+  frontmatter={{
+    title: "分类总览",
+    description: "按 PARA 体系组织的知识领域。",
+    tableOfContents: false,
+  }}
+>
+  <p>按 PARA 体系组织的知识领域。</p>
 
-  <div class="para-grid">
+  <div class="kb-para-grid not-content">
     {categories.map((c) => (
-      <a class="para-card" href={`/categories/${encodeURIComponent(c.key)}`}>
-        <div class="para-card-top">
+      <a class="kb-para-card" href={`/categories/${encodeURIComponent(c.key)}/`}>
+        <div class="kb-para-card-top">
           <strong>{c.label}</strong>
-          <span class="count">{c.count}</span>
+          <span class="kb-count">{c.count}</span>
         </div>
         {c.desc && <p>{c.desc}</p>}
       </a>
     ))}
   </div>
-</BaseLayout>
+</StarlightPage>

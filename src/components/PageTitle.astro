@@ -1,0 +1,44 @@
+---
+import Default from "@astrojs/starlight/components/PageTitle.astro";
+import { formatDate } from "../lib/vault";
+
+const data = (Astro.locals.starlightRoute?.entry?.data ?? {}) as Record<string, any>;
+const isArticle = Boolean(data.relPath);
+const category = typeof data.category === "string" ? data.category : null;
+const createdStr = formatDate(data.created);
+const updatedStr = formatDate(data.updated);
+const tags: string[] = Array.isArray(data.tags) ? data.tags : [];
+const cover = typeof data.cover === "string" ? data.cover : null;
+const description = typeof data.description === "string" ? data.description.trim() : "";
+---
+
+{isArticle && (category || createdStr) && (
+  <div class="kb-meta-bar">
+    {category && (
+      <a class="kb-category-link" href={`/categories/${encodeURIComponent(category)}/`}>
+        {category}
+      </a>
+    )}
+    {category && createdStr && <span aria-hidden="true">·</span>}
+    {createdStr && <span>创建于 {createdStr}</span>}
+    {updatedStr && updatedStr !== createdStr && <span>· 更新于 {updatedStr}</span>}
+  </div>
+)}
+
+<Default {...Astro.props} />
+
+{isArticle && description && <p class="kb-article-desc">{description}</p>}
+
+{isArticle && tags.length > 0 && (
+  <div class="kb-tag-list">
+    {tags.map((tag) => (
+      <a class="kb-tag-pill" href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a>
+    ))}
+  </div>
+)}
+
+{isArticle && cover && (
+  <figure class="kb-cover">
+    <img src={cover} alt={data.title ?? ""} loading="eager" />
+  </figure>
+)}

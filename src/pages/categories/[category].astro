@@ -1,5 +1,5 @@
 ---
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { CATEGORY_META, formatDate, getPublishedNotes } from "../../lib/vault";
 
 export async function getStaticPaths() {
@@ -20,21 +20,27 @@ const { category, items } = Astro.props;
 const meta = CATEGORY_META[category];
 ---
 
-<BaseLayout title={meta?.label ?? category} description={meta?.desc}>
-  <section class="hero">
-    <h1>{meta?.label ?? category}</h1>
-    <p>{meta?.desc ? `${meta.desc} · ` : ""}共 {items.length} 篇笔记。</p>
-  </section>
+<StarlightPage
+  frontmatter={{
+    title: meta?.label ?? category,
+    description: meta?.desc ? `${meta.desc}（共 ${items.length} 篇）` : `共 ${items.length} 篇笔记`,
+    tableOfContents: false,
+  }}
+>
+  <p>{meta?.desc ? `${meta.desc} · ` : ""}共 <strong>{items.length}</strong> 篇笔记。</p>
 
-  <ul class="note-list">
+  <ul class="kb-note-list not-content">
     {items.map((n) => (
-      <li class="note-item">
-        <div class="note-item-row">
-          <a class="note-item-title" href={`/${n.slug}`}>{n.title}</a>
-          <time class="note-item-date">{formatDate(n.created ?? n.updated)}</time>
+      <li class="kb-note-item">
+        <div class="kb-note-item-main">
+          <div class="kb-note-row">
+            <a class="kb-note-title" href={`/${n.slug}/`}>{n.title}</a>
+            <time class="kb-note-date">{formatDate(n.created ?? n.updated)}</time>
+          </div>
+          {n.description && <p class="kb-note-desc">{n.description}</p>}
         </div>
-        {n.description && <p class="note-item-desc">{n.description}</p>}
+        {n.cover && <img class="kb-note-thumb" src={n.cover} alt="" loading="lazy" />}
       </li>
     ))}
   </ul>
-</BaseLayout>
+</StarlightPage>

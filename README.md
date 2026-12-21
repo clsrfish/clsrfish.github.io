@@ -1,6 +1,6 @@
 # clsrfish.github.io
 
-基于 **Astro** + **Obsidian CLI** + **Pagefind** 的静态知识库发布管线。
+基于 **Astro** + **Starlight** + **Obsidian CLI** 的静态知识库发布管线。
 
 ## 工作原理
 

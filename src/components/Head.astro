@@ -1,0 +1,89 @@
+---
+import Default from "@astrojs/starlight/components/Head.astro";
+
+const route = Astro.locals.starlightRoute;
+const entryData = (route?.entry?.data ?? {}) as Record<string, any>;
+const siteOrigin = Astro.site ?? new URL("https://clsrfish.github.io");
+const pathname = Astro.url.pathname;
+const canonicalUrl = new URL(pathname, siteOrigin).toString();
+
+const gaId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID?.trim();
+const googleVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const bingVerification = import.meta.env.PUBLIC_BING_SITE_VERIFICATION?.trim();
+
+const isArticle = Boolean(entryData.relPath);
+const isHome = pathname === "/" || pathname === "/index.html";
+const coverUrl =
+  typeof entryData.cover === "string" && entryData.cover
+    ? new URL(entryData.cover, siteOrigin).toString()
+    : null;
+
+const jsonLd = isArticle
+  ? {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: entryData.title,
+      description: entryData.description || undefined,
+      url: canonicalUrl,
+      mainEntityOfPage: canonicalUrl,
+      image: coverUrl || undefined,
+      datePublished: entryData.created || undefined,
+      dateModified: entryData.updated || entryData.created || undefined,
+      inLanguage: "zh-CN",
+      keywords: Array.isArray(entryData.tags) && entryData.tags.length > 0 ? entryData.tags.join(", ") : undefined,
+      author: { "@type": "Person", name: "clsrfish" },
+    }
+  : isHome
+    ? {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "KnowledgeBase",
+        url: new URL("/", siteOrigin).toString(),
+        description: "clsrfish 的个人公开知识库与长期思考沉淀",
+        inLanguage: "zh-CN",
+      }
+    : null;
+---
+
+<Default {...Astro.props}><slot /></Default>
+
+<link rel="alternate" type="application/rss+xml" title="KnowledgeBase" href="/rss.xml" />
+<link rel="sitemap" href="/sitemap-index.xml" />
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css"
+  crossorigin="anonymous"
+/>
+
+{coverUrl && (
+  <>
+    <meta property="og:image" content={coverUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={coverUrl} />
+  </>
+)}
+
+{isArticle && entryData.created && (
+  <meta property="article:published_time" content={entryData.created} />
+)}
+{isArticle && entryData.updated && (
+  <meta property="article:modified_time" content={entryData.updated} />
+)}
+
+{googleVerification && <meta name="google-site-verification" content={googleVerification} />}
+{bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
+{jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+
+{gaId && (
+  <>
+    <script async src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`}></script>
+    <script is:inline define:vars={{ gaId }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        window.dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", gaId);
+    </script>
+  </>
+)}

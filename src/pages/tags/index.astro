@@ -1,5 +1,5 @@
 ---
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { getPublishedNotes } from "../../lib/vault";
 
 const notes = (await getPublishedNotes()).filter((n) => n.folder === "Notes");
@@ -11,18 +11,21 @@ for (const n of notes) {
 const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN"));
 ---
 
-<BaseLayout title="标签">
-  <section class="hero">
-    <h1>标签</h1>
-    <p>共 {tags.length} 个标签。</p>
-  </section>
+<StarlightPage
+  frontmatter={{
+    title: "标签云",
+    description: `共 ${tags.length} 个标签。`,
+    tableOfContents: false,
+  }}
+>
+  <p>共 <strong>{tags.length}</strong> 个标签。</p>
 
-  <div class="tag-cloud">
+  <div class="kb-tag-list not-content">
     {tags.map(([tag, count]) => (
-      <a class="tag-pill" href={`/tags/${encodeURIComponent(tag)}`}>
+      <a class="kb-tag-pill" href={`/tags/${encodeURIComponent(tag)}/`}>
         <span>#{tag}</span>
         <small>{count}</small>
       </a>
     ))}
   </div>
-</BaseLayout>
+</StarlightPage>

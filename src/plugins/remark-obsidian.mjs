@@ -98,7 +98,7 @@ function isTweetUrl(url) {
 
 export default function remarkObsidian() {
   const graph = loadGraph();
-  const contentRoot = path.resolve("src/content/notes");
+  const contentRoot = path.resolve("src/content/docs");
 
   return (tree, file) => {
     const relPath = file.path ? path.relative(contentRoot, file.path).split(path.sep).join("/") : "";

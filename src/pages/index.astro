@@ -1,5 +1,5 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { CATEGORY_META, formatDate, getPublishedNotes } from "../lib/vault";
 
 const all = await getPublishedNotes();
@@ -20,36 +20,30 @@ const categories = Object.entries(CATEGORY_META)
 const topTags = [...tagCounts.entries()]
   .sort((a, b) => b[1] - a[1])
   .slice(0, 24);
-
-const websiteJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "KnowledgeBase",
-  url: "https://clsrfish.github.io/",
-  description: "clsrfish 的个人公开知识库与长期思考沉淀",
-  inLanguage: "zh-CN",
-};
 ---
 
-<BaseLayout jsonLd={websiteJsonLd}>
-  <section class="hero">
-    <h1>KnowledgeBase</h1>
-    <p>
-      个人公开笔记与长期思考沉淀，按 PARA 组织。当前共收录 {notes.length} 篇已发布笔记。
-    </p>
-  </section>
+<StarlightPage
+  frontmatter={{
+    title: "KnowledgeBase",
+    description: `clsrfish 的个人公开知识库与长期思考沉淀，按 PARA 组织，共收录 ${notes.length} 篇已发布笔记。`,
+    tableOfContents: false,
+  }}
+>
+  <p>
+    个人公开笔记与长期思考沉淀，按 PARA 组织。当前共收录 <strong>{notes.length}</strong> 篇已发布笔记，支持顶部 <kbd>⌘K</kbd> 全文检索。
+  </p>
 
-  <section>
-    <div class="section-head">
+  <section class="kb-section not-content">
+    <div class="kb-section-head">
       <h2>分类</h2>
-      <a href="/categories">全部 →</a>
+      <a href="/categories/">全部 →</a>
     </div>
-    <div class="para-grid">
+    <div class="kb-para-grid">
       {categories.map((c) => (
-        <a class="para-card" href={`/categories/${encodeURIComponent(c.key)}`}>
-          <div class="para-card-top">
+        <a class="kb-para-card" href={`/categories/${encodeURIComponent(c.key)}/`}>
+          <div class="kb-para-card-top">
             <strong>{c.label}</strong>
-            <span class="count">{c.count}</span>
+            <span class="kb-count">{c.count}</span>
           </div>
           <p>{c.desc}</p>
         </a>
@@ -57,33 +51,36 @@ const websiteJsonLd = {
     </div>
   </section>
 
-  <section>
-    <div class="section-head">
+  <section class="kb-section not-content">
+    <div class="kb-section-head">
       <h2>最新笔记</h2>
-      <a href="/notes">全部笔记 →</a>
+      <a href="/notes/">全部笔记 →</a>
     </div>
-    <ul class="note-list">
+    <ul class="kb-note-list">
       {recent.map((n) => (
-        <li class="note-item">
-          <div class="note-item-row">
-            <a class="note-item-title" href={`/${n.slug}`}>{n.title}</a>
-            <time class="note-item-date">{formatDate(n.created ?? n.updated)}</time>
+        <li class="kb-note-item">
+          <div class="kb-note-item-main">
+            <div class="kb-note-row">
+              <a class="kb-note-title" href={`/${n.slug}/`}>{n.title}</a>
+              <time class="kb-note-date">{formatDate(n.created ?? n.updated)}</time>
+            </div>
+            {n.description && <p class="kb-note-desc">{n.description}</p>}
           </div>
-          {n.description && <p class="note-item-desc">{n.description}</p>}
+          {n.cover && <img class="kb-note-thumb" src={n.cover} alt="" loading="lazy" />}
         </li>
       ))}
     </ul>
   </section>
 
   {topTags.length > 0 && (
-    <section>
-      <div class="section-head">
+    <section class="kb-section not-content">
+      <div class="kb-section-head">
         <h2>常用标签</h2>
-        <a href="/tags">全部标签 →</a>
+        <a href="/tags/">全部标签 →</a>
       </div>
-      <div class="tag-cloud">
+      <div class="kb-tag-list">
         {topTags.map(([tag, count]) => (
-          <a class="tag-pill" href={`/tags/${encodeURIComponent(tag)}`}>
+          <a class="kb-tag-pill" href={`/tags/${encodeURIComponent(tag)}/`}>
             <span>#{tag}</span>
             <small>{count}</small>
           </a>
@@ -91,4 +88,4 @@ const websiteJsonLd = {
       </div>
     </section>
   )}
-</BaseLayout>
+</StarlightPage>

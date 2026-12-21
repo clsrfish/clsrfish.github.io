@@ -1,0 +1,41 @@
+---
+import { getPublishedNotes, type VaultNote } from "../../lib/vault";
+
+export async function getStaticPaths() {
+  const notes = await getPublishedNotes();
+  const paths: Array<{ params: { path: string }; props: { note: VaultNote; redirectTo: string } }> = [];
+
+  for (const note of notes) {
+    if (!note.relPath.startsWith("Notes/")) continue;
+    const subPath = note.relPath.slice("Notes/".length).replace(/\.md$/, "");
+    if (`Notes/${subPath}` !== note.slug) {
+      paths.push({
+        params: { path: subPath },
+        props: { note, redirectTo: `/${note.slug}/` },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { note, redirectTo } = Astro.props;
+const canonicalUrl = new URL(redirectTo, Astro.site ?? "https://clsrfish.github.io").toString();
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta http-equiv="refresh" content={`0;url=${redirectTo}`} />
+    <title>{note.title} · KnowledgeBase</title>
+  </head>
+  <body>
+    <p>正在跳转到 <a href={redirectTo}>{note.title}</a>…</p>
+    <script is:inline define:vars={{ redirectTo }}>
+      window.location.replace(redirectTo);
+    </script>
+  </body>
+</html>

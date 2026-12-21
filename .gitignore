@@ -2,7 +2,8 @@ node_modules/
 dist/
 .astro/
 _kb/
-src/content/notes/
+src/content/docs/
 src/data/vault-graph.json
+src/data/sidebar.json
 public/Attachments/
 .DS_Store
