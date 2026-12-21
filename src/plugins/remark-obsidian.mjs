@@ -120,7 +120,7 @@ export default function remarkObsidian() {
       if (yt) {
         parent.children[index] = {
           type: "html",
-          value: `<div class="embed-video"><iframe src="${esc(yt.embed)}" title="${esc(node.alt || "YouTube video")}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><p class="embed-fallback"><a href="${esc(yt.watch)}" target="_blank" rel="noopener noreferrer">YouTube: ${esc(yt.watch)}</a></p></div>`,
+          value: `<div class="embed-video"><iframe src="${esc(yt.embed)}" title="${esc(node.alt || "YouTube video")}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`,
         };
         return;
       }
@@ -129,7 +129,7 @@ export default function remarkObsidian() {
       if (bili) {
         parent.children[index] = {
           type: "html",
-          value: `<div class="embed-video"><iframe src="${esc(bili.embed)}" title="${esc(node.alt || "Bilibili video")}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-top-navigation allow-same-origin allow-forms allow-scripts" allowfullscreen></iframe><p class="embed-fallback"><a href="${esc(bili.watch)}" target="_blank" rel="noopener noreferrer">Bilibili: ${esc(bili.watch)}</a></p></div>`,
+          value: `<div class="embed-video"><iframe src="${esc(bili.embed)}" title="${esc(node.alt || "Bilibili video")}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-top-navigation allow-same-origin allow-forms allow-scripts" allowfullscreen></iframe></div>`,
         };
         return;
       }

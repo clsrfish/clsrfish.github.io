@@ -577,12 +577,6 @@ main.site-main {
   background: #000;
 }
 
-.embed-fallback {
-  margin: 0.35rem 0 0;
-  font-size: 0.82rem;
-  color: var(--text-faint);
-}
-
 .embed-tweet {
   margin: 1.25rem 0;
 }
