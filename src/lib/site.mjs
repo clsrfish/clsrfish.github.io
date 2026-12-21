@@ -3,7 +3,7 @@ export const SITE = {
   brandName: "trigoldl KnowledgeBase",
   url: "https://clsrfish.github.io",
   language: "zh-CN",
-  description: "trigoldl 的公开笔记，记录软件工程、AI 实践与日常思考。",
+  description: "trigoldl 的数字花园，整理技术研究、工作方法与长期记录。",
 };
 
 export const AUTHOR = {
