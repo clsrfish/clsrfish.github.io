@@ -14,6 +14,7 @@ const bingVerification = import.meta.env.PUBLIC_BING_SITE_VERIFICATION?.trim();
 
 const isArticle = Boolean(entryData.relPath);
 const isHome = pathname === "/" || pathname === "/index.html";
+const markdownHref = isArticle ? `${pathname.replace(/\/?$/, "/")}index.md` : null;
 const coverUrl =
   typeof entryData.cover === "string" && entryData.cover
     ? new URL(entryData.cover, siteOrigin).toString()
@@ -57,7 +58,9 @@ const jsonLd = isArticle
 
 <Default {...Astro.props}><slot /></Default>
 
-<link rel="alternate" type="application/rss+xml" title="KnowledgeBase" href="/rss.xml" />
+<link rel="alternate" type="application/rss+xml" title={SITE.brandName} href="/rss.xml" />
+<link rel="describedby" href="/llms.txt" />
+{markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
 <link rel="sitemap" href="/sitemap-index.xml" />
 <link
   rel="stylesheet"
