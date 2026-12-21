@@ -54,10 +54,12 @@ jobs:
       - name: Install Obsidian and headless display
         env:
           OBS_CACHE_HIT: ${{ steps.obsidian-deb-cache.outputs.cache-hit }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [ "$OBS_CACHE_HIT" != "true" ] || [ ! -s /tmp/obsidian.deb ]; then
-            DEB_URL=$(curl -sS https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest \
+            DEB_URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+              https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest \
               | jq -r '.assets[] | select(.name | test("amd64\\.deb$")) | .browser_download_url')
             curl -fsSL -o /tmp/obsidian.deb "$DEB_URL"
           fi
