@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
+import starlightLlmsTxt from "starlight-llms-txt";
 import sitemap from "@astrojs/sitemap";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
@@ -38,6 +39,7 @@ export default defineConfig({
         { icon: "github", label: "GitHub", href: "https://github.com/clsrfish" },
       ],
       sidebar: loadSidebar(),
+      plugins: [starlightLlmsTxt()],
       customCss: ["./src/styles/custom.css"],
       components: {
         Head: "./src/components/Head.astro",
