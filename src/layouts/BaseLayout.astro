@@ -1,21 +1,43 @@
 ---
+import { SEO } from "astro-seo";
 import "../styles/global.css";
 
 interface Props {
   title?: string;
   description?: string;
   hasMath?: boolean;
+  canonical?: string;
+  noindex?: boolean;
+  type?: "website" | "article";
+  publishedTime?: string;
+  modifiedTime?: string;
+  tags?: string[];
+  jsonLd?: Record<string, unknown>;
 }
 
 const {
   title,
   description = "clsrfish 的个人知识库与长期思考沉淀",
   hasMath = false,
+  canonical,
+  noindex = false,
+  type = "website",
+  publishedTime,
+  modifiedTime,
+  tags = [],
+  jsonLd,
 } = Astro.props;
 
 const siteTitle = "KnowledgeBase";
 const fullTitle = title ? `${title} · ${siteTitle}` : siteTitle;
 const pathname = Astro.url.pathname;
+const siteOrigin = Astro.site ?? new URL("https://clsrfish.github.io");
+const canonicalUrl = canonical ?? new URL(pathname, siteOrigin).toString();
+const ogImageUrl = new URL("/favicon.svg", siteOrigin).toString();
+
+const gaId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID?.trim();
+const googleVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const bingVerification = import.meta.env.PUBLIC_BING_SITE_VERIFICATION?.trim();
 ---
 
 <!doctype html>
@@ -23,10 +45,48 @@ const pathname = Astro.url.pathname;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{fullTitle}</title>
-    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <SEO
+      title={fullTitle}
+      description={description}
+      canonical={canonicalUrl}
+      noindex={noindex}
+      nofollow={noindex}
+      openGraph={{
+        basic: {
+          title: fullTitle,
+          type,
+          image: ogImageUrl,
+          url: canonicalUrl,
+        },
+        optional: {
+          description,
+          locale: "zh_CN",
+          siteName: siteTitle,
+        },
+        ...(type === "article"
+          ? {
+              article: {
+                publishedTime,
+                modifiedTime,
+                authors: ["clsrfish"],
+                tags,
+              },
+            }
+          : {}),
+      }}
+      twitter={{
+        card: "summary",
+        title: fullTitle,
+        description,
+      }}
+    />
+    {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
+    {bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
+    {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <slot name="head" />
     <link rel="alternate" type="application/rss+xml" title={siteTitle} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
     {hasMath && (
       <link
@@ -34,6 +94,17 @@ const pathname = Astro.url.pathname;
         href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css"
         crossorigin="anonymous"
       />
+    )}
+    {gaId && (
+      <>
+        <script async src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`}></script>
+        <script is:inline define:vars={{ gaId }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { window.dataLayer.push(arguments); }
+          gtag("js", new Date());
+          gtag("config", gaId);
+        </script>
+      </>
     )}
     <script is:inline>
       (() => {

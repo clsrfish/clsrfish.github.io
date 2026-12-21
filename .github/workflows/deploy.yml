@@ -96,6 +96,10 @@ jobs:
           kill "$OBS_PID" 2>/dev/null || true
 
       - name: Build Astro site and Pagefind index
+        env:
+          PUBLIC_GA_MEASUREMENT_ID: ${{ vars.PUBLIC_GA_MEASUREMENT_ID }}
+          PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.PUBLIC_GOOGLE_SITE_VERIFICATION }}
+          PUBLIC_BING_SITE_VERIFICATION: ${{ vars.PUBLIC_BING_SITE_VERIFICATION }}
         run: npm run build
 
       - name: Cleanup private workspace and temporary files

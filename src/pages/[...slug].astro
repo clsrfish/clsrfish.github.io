@@ -34,10 +34,28 @@ const rawBody = note.entry.body ?? "";
 const hasMath = rawBody.includes("$");
 const hasMermaid = /```mermaid\b/.test(rawBody);
 const hasTweets = /!\[[^\]]*\]\(https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//.test(rawBody);
+const canonicalUrl = new URL(`/${note.slug}/`, Astro.site ?? "https://clsrfish.github.io").toString();
+const publishedIso = note.created?.toISOString();
+const modifiedIso = note.updated?.toISOString();
+const articleJsonLd = redirectTo
+  ? undefined
+  : {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: note.title,
+      description: note.description || undefined,
+      url: canonicalUrl,
+      mainEntityOfPage: canonicalUrl,
+      datePublished: publishedIso,
+      dateModified: modifiedIso ?? publishedIso,
+      inLanguage: "zh-CN",
+      keywords: note.tags.length > 0 ? note.tags.join(", ") : undefined,
+      author: { "@type": "Person", name: "clsrfish" },
+    };
 ---
 
 {redirectTo ? (
-  <BaseLayout title={note.title}>
+  <BaseLayout title={note.title} canonical={canonicalUrl} noindex={true}>
     <meta slot="head" http-equiv="refresh" content={`0;url=${redirectTo}`} />
     <section class="hero">
       <p>正在跳转到 <a href={redirectTo}>{note.title}</a>…</p>
@@ -47,7 +65,17 @@ const hasTweets = /!\[[^\]]*\]\(https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//.
     </script>
   </BaseLayout>
 ) : (
-  <BaseLayout title={note.title} description={note.description} hasMath={hasMath}>
+  <BaseLayout
+    title={note.title}
+    description={note.description}
+    hasMath={hasMath}
+    canonical={canonicalUrl}
+    type="article"
+    publishedTime={publishedIso}
+    modifiedTime={modifiedIso}
+    tags={note.tags}
+    jsonLd={articleJsonLd}
+  >
     <div class:list={["article-layout", toc.length === 0 && "no-toc"]}>
       <article data-pagefind-body>
         <header class="article-header">
