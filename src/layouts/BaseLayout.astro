@@ -1,0 +1,153 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  hasMath?: boolean;
+}
+
+const {
+  title,
+  description = "clsrfish 的个人知识库与长期思考沉淀",
+  hasMath = false,
+} = Astro.props;
+
+const siteTitle = "KnowledgeBase";
+const fullTitle = title ? `${title} · ${siteTitle}` : siteTitle;
+const pathname = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <slot name="head" />
+    <link rel="alternate" type="application/rss+xml" title={siteTitle} href="/rss.xml" />
+    <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+    {hasMath && (
+      <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css"
+        crossorigin="anonymous"
+      />
+    )}
+    <script is:inline>
+      (() => {
+        const stored = localStorage.getItem("theme");
+        const dark = stored ? stored === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">KnowledgeBase</a>
+        <nav class="nav" aria-label="主导航">
+          <a href="/notes" aria-current={pathname.startsWith("/notes") ? "page" : undefined}>笔记</a>
+          <a href="/categories" aria-current={pathname.startsWith("/categories") ? "page" : undefined}>分类</a>
+          <a href="/tags" aria-current={pathname.startsWith("/tags") ? "page" : undefined}>标签</a>
+        </nav>
+        <div class="header-actions">
+          <button type="button" class="icon-btn" id="open-search" aria-label="搜索">
+            <span>搜索</span><kbd>⌘K</kbd>
+          </button>
+          <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换明暗主题">
+            <span id="theme-label">主题</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="site-main">
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>clsrfish · KnowledgeBase</span>
+        <span>
+          <a href="/rss.xml">RSS</a> · <a href="/sitemap-index.xml">Sitemap</a>
+        </span>
+      </div>
+    </footer>
+
+    <dialog class="search-modal" id="search-modal">
+      <div class="search-modal-head">
+        <span>站内搜索</span>
+        <button type="button" class="icon-btn" id="close-search">Esc</button>
+      </div>
+      <div id="pagefind-search"></div>
+    </dialog>
+
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const themeBtn = document.getElementById("theme-toggle");
+        const themeLabel = document.getElementById("theme-label");
+
+        function updateLabel() {
+          const isDark = root.dataset.theme === "dark";
+          if (themeLabel) themeLabel.textContent = isDark ? "浅色" : "深色";
+        }
+        updateLabel();
+
+        themeBtn?.addEventListener("click", () => {
+          const next = root.dataset.theme === "dark" ? "light" : "dark";
+          root.dataset.theme = next;
+          localStorage.setItem("theme", next);
+          updateLabel();
+          window.dispatchEvent(new CustomEvent("themechange", { detail: { theme: next } }));
+        });
+
+        const modal = document.getElementById("search-modal");
+        const openBtn = document.getElementById("open-search");
+        const closeBtn = document.getElementById("close-search");
+        let pagefindInitialized = false;
+
+        async function openSearch() {
+          if (!modal) return;
+          modal.showModal();
+          if (!pagefindInitialized) {
+            pagefindInitialized = true;
+            try {
+              const s = document.createElement("script");
+              s.src = "/pagefind/pagefind-ui.js";
+              s.onload = () => {
+                if (window.PagefindUI) {
+                  new window.PagefindUI({
+                    element: "#pagefind-search",
+                    showSubResults: true,
+                    showImages: false,
+                  });
+                  setTimeout(() => modal.querySelector("input")?.focus(), 50);
+                }
+              };
+              document.head.appendChild(s);
+            } catch {}
+          } else {
+            setTimeout(() => modal.querySelector("input")?.focus(), 30);
+          }
+        }
+
+        openBtn?.addEventListener("click", openSearch);
+        closeBtn?.addEventListener("click", () => modal?.close());
+        modal?.addEventListener("click", (e) => {
+          if (e.target === modal) modal.close();
+        });
+        window.addEventListener("keydown", (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            openSearch();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { CATEGORY_META, formatDate, getPublishedNotes } from "../../lib/vault";
+
+export async function getStaticPaths() {
+  const notes = (await getPublishedNotes()).filter((n) => n.folder === "Notes");
+  const groups = new Map<string, typeof notes>();
+  for (const n of notes) {
+    if (!n.category) continue;
+    if (!groups.has(n.category)) groups.set(n.category, []);
+    groups.get(n.category)!.push(n);
+  }
+  return [...groups.entries()].map(([category, items]) => ({
+    params: { category },
+    props: { category, items },
+  }));
+}
+
+const { category, items } = Astro.props;
+const meta = CATEGORY_META[category];
+---
+
+<BaseLayout title={meta?.label ?? category} description={meta?.desc}>
+  <section class="hero">
+    <h1>{meta?.label ?? category}</h1>
+    <p>{meta?.desc ? `${meta.desc} · ` : ""}共 {items.length} 篇笔记。</p>
+  </section>
+
+  <ul class="note-list">
+    {items.map((n) => (
+      <li class="note-item">
+        <div class="note-item-row">
+          <a class="note-item-title" href={`/${n.slug}`}>{n.title}</a>
+          <time class="note-item-date">{formatDate(n.updated)}</time>
+        </div>
+        {n.description && <p class="note-item-desc">{n.description}</p>}
+      </li>
+    ))}
+  </ul>
+</BaseLayout>

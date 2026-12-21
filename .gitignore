@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+_kb/
+src/content/notes/
+src/data/vault-graph.json
+public/Attachments/
+.DS_Store

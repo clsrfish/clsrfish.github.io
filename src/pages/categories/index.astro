@@ -1,0 +1,39 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { CATEGORY_META, getPublishedNotes } from "../../lib/vault";
+
+const notes = (await getPublishedNotes()).filter((n) => n.folder === "Notes");
+const counts = new Map<string, number>();
+for (const n of notes) {
+  if (n.category) counts.set(n.category, (counts.get(n.category) ?? 0) + 1);
+}
+
+const categories = [...counts.entries()]
+  .map(([key, count]) => ({
+    key,
+    label: CATEGORY_META[key]?.label ?? key,
+    desc: CATEGORY_META[key]?.desc ?? "",
+    order: CATEGORY_META[key]?.order ?? 99,
+    count,
+  }))
+  .sort((a, b) => a.order - b.order || b.count - a.count);
+---
+
+<BaseLayout title="分类">
+  <section class="hero">
+    <h1>分类</h1>
+    <p>按 PARA 体系组织的知识领域。</p>
+  </section>
+
+  <div class="para-grid">
+    {categories.map((c) => (
+      <a class="para-card" href={`/categories/${encodeURIComponent(c.key)}`}>
+        <div class="para-card-top">
+          <strong>{c.label}</strong>
+          <span class="count">{c.count}</span>
+        </div>
+        {c.desc && <p>{c.desc}</p>}
+      </a>
+    ))}
+  </div>
+</BaseLayout>

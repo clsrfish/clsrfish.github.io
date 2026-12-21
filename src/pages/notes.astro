@@ -1,0 +1,42 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { formatDate, getPublishedNotes } from "../lib/vault";
+
+const notes = (await getPublishedNotes()).filter((n) => n.folder === "Notes");
+const byYear = new Map<string, typeof notes>();
+
+for (const n of notes) {
+  const year = (n.updated ?? n.created)?.getFullYear().toString() ?? "其他";
+  if (!byYear.has(year)) byYear.set(year, []);
+  byYear.get(year)!.push(n);
+}
+
+const years = [...byYear.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+---
+
+<BaseLayout title="笔记归档" description={`全部 ${notes.length} 篇已发布笔记`}>
+  <section class="hero">
+    <h1>笔记归档</h1>
+    <p>共 {notes.length} 篇公开笔记，按最近更新时间倒序排列。</p>
+  </section>
+
+  {years.map(([year, list]) => (
+    <section>
+      <div class="section-head">
+        <h2>{year}</h2>
+        <span>{list.length} 篇</span>
+      </div>
+      <ul class="note-list">
+        {list.map((n) => (
+          <li class="note-item">
+            <div class="note-item-row">
+              <a class="note-item-title" href={`/${n.slug}`}>{n.title}</a>
+              <time class="note-item-date">{formatDate(n.updated)}</time>
+            </div>
+            {n.description && <p class="note-item-desc">{n.description}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</BaseLayout>

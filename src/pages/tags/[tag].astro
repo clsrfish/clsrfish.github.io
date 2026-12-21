@@ -1,0 +1,40 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { formatDate, getPublishedNotes } from "../../lib/vault";
+
+export async function getStaticPaths() {
+  const notes = (await getPublishedNotes()).filter((n) => n.folder === "Notes");
+  const groups = new Map<string, typeof notes>();
+  for (const n of notes) {
+    for (const t of n.tags) {
+      if (!groups.has(t)) groups.set(t, []);
+      groups.get(t)!.push(n);
+    }
+  }
+  return [...groups.entries()].map(([tag, items]) => ({
+    params: { tag },
+    props: { tag, items },
+  }));
+}
+
+const { tag, items } = Astro.props;
+---
+
+<BaseLayout title={`#${tag}`} description={`标签 #${tag} 下的 ${items.length} 篇笔记`}>
+  <section class="hero">
+    <h1>#{tag}</h1>
+    <p>共 {items.length} 篇笔记。</p>
+  </section>
+
+  <ul class="note-list">
+    {items.map((n) => (
+      <li class="note-item">
+        <div class="note-item-row">
+          <a class="note-item-title" href={`/${n.slug}`}>{n.title}</a>
+          <time class="note-item-date">{formatDate(n.updated)}</time>
+        </div>
+        {n.description && <p class="note-item-desc">{n.description}</p>}
+      </li>
+    ))}
+  </ul>
+</BaseLayout>

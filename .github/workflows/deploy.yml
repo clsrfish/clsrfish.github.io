@@ -1,20 +1,14 @@
-name: Deploy Quartz site
+name: Deploy KnowledgeBase to GitHub Pages
 
 on:
   schedule:
-    # Daily at 04:00 Asia/Shanghai (20:00 UTC)
+    # 04:00 Asia/Shanghai (UTC+8) every day
     - cron: "0 20 * * *"
   workflow_dispatch:
   repository_dispatch:
-    types:
-      - deploy-knowledgebase
+    types: [kb-updated]
   push:
-    branches:
-      - master
-
-env:
-  TZ: Asia/Shanghai
-  QUARTZ_BRANCH: v5
+    branches: [master]
 
 permissions:
   contents: read
@@ -27,175 +21,92 @@ concurrency:
 
 jobs:
   build:
-    name: Build site
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout site config
+      - name: Checkout site repository
         uses: actions/checkout@v4
-
-      - name: Checkout private knowledgebase (read-only)
-        uses: actions/checkout@v4
-        with:
-          repository: clsrfish/knowledgebase
-          ref: master
-          ssh-key: ${{ secrets.KB_DEPLOY_KEY }}
-          fetch-depth: 1
-          persist-credentials: false
-          path: _kb
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Cache Obsidian deb
+      - name: Install site dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Checkout private knowledgebase (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: clsrfish/knowledgebase
+          ssh-key: ${{ secrets.KB_DEPLOY_KEY }}
+          path: _kb
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Cache Obsidian package
+        id: obsidian-deb-cache
         uses: actions/cache@v4
         with:
           path: /tmp/obsidian.deb
-          key: obsidian-deb-latest
+          key: obsidian-deb-${{ runner.os }}-1.12.7
 
-      - name: Install and start Obsidian
+      - name: Install Obsidian and headless display
+        env:
+          OBS_CACHE_HIT: ${{ steps.obsidian-deb-cache.outputs.cache-hit }}
         run: |
-          sudo bash -eu <<'SHELL'
-          apt-get update -qq
-          apt-get install -y -qq --no-install-recommends \
-            ca-certificates \
-            curl \
-            jq \
-            xvfb \
-            libnss3 \
-            libatk1.0-0t64 \
-            libatk-bridge2.0-0t64 \
-            libcups2t64 \
-            libdrm2 \
-            libxkbcommon0 \
-            libxcomposite1 \
-            libxdamage1 \
-            libxfixes3 \
-            libxrandr2 \
-            libgbm1 \
-            libpango-1.0-0 \
-            libcairo2 \
-            libasound2t64 \
-            libgtk-3-0t64 \
-            libnotify4 \
-            libsecret-1-0 \
-            libxss1 \
-            libglib2.0-0t64 \
-            libdbus-1-3 \
-            libx11-xcb1 \
-            xdg-utils \
-            fonts-noto-cjk >/dev/null
-
-          DEB_PATH="/tmp/obsidian.deb"
-          if [ ! -f "$DEB_PATH" ]; then
-            OBSIDIAN_VERSION="$(curl -fsSL \
-              https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest \
-              | jq -r '.tag_name' | sed 's/^v//')"
-            curl -fsSL -o "$DEB_PATH" \
-              "https://github.com/obsidianmd/obsidian-releases/releases/download/v${OBSIDIAN_VERSION}/obsidian_${OBSIDIAN_VERSION}_amd64.deb"
+          set -euo pipefail
+          if [ "$OBS_CACHE_HIT" != "true" ] || [ ! -s /tmp/obsidian.deb ]; then
+            DEB_URL=$(curl -sS https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest \
+              | jq -r '.assets[] | select(.name | test("amd64\\.deb$")) | .browser_download_url')
+            curl -fsSL -o /tmp/obsidian.deb "$DEB_URL"
           fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgbm1 libasound2t64 /tmp/obsidian.deb >/dev/null
 
-          apt-get install -y -qq --no-install-recommends "$DEB_PATH" >/dev/null
-          rm -rf /var/lib/apt/lists/*
-          ln -sf /opt/Obsidian/obsidian-cli /usr/local/bin/obsidian
-          SHELL
-
+      - name: Start Obsidian and prepare published content
+        run: |
+          set -euo pipefail
+          VAULT_DIR="$GITHUB_WORKSPACE/_kb"
           mkdir -p "$HOME/.config/obsidian"
-          printf '{"cli":true,"vaults":{"default":{"path":"%s/_kb","ts":0,"open":true}}}\n' "$GITHUB_WORKSPACE" \
-            > "$HOME/.config/obsidian/obsidian.json"
+          cat > "$HOME/.config/obsidian/obsidian.json" <<EOF
+          {"vaults":{"kb":{"path":"$VAULT_DIR","ts":1700000000000,"open":true}}}
+          EOF
 
-          nohup xvfb-run -a /opt/Obsidian/obsidian --no-sandbox >/tmp/obsidian.log 2>&1 &
-          echo $! > /tmp/obsidian.pid
-          disown
+          xvfb-run -a /opt/Obsidian/obsidian --no-sandbox >/tmp/obsidian.log 2>&1 &
+          OBS_PID=$!
 
-          for i in $(seq 1 30); do
+          for i in $(seq 1 60); do
             if obsidian version >/dev/null 2>&1; then
-              exit 0
+              break
             fi
             sleep 1
           done
-          echo "Obsidian CLI did not become ready within 30s" >&2
-          exit 1
+          obsidian version >/dev/null
 
-      - name: Prepare publishable content via Obsidian CLI
-        run: |
-          node prepare-content.mjs _kb /tmp/quartz-content
-          if [ -f /tmp/obsidian.pid ]; then
-            kill "$(cat /tmp/obsidian.pid)" 2>/dev/null || true
-          fi
-          rm -rf _kb /tmp/obsidian.log /tmp/obsidian.pid "$HOME/.config/obsidian"
+          node scripts/prepare-content.mjs "$VAULT_DIR" "$GITHUB_WORKSPACE"
 
-      - name: Clone Quartz
-        id: clone-quartz
-        run: |
-          git clone --depth 1 -b "$QUARTZ_BRANCH" https://github.com/jackyzha0/quartz.git /tmp/quartz
-          rm -rf /tmp/quartz/content
-          mv /tmp/quartz-content /tmp/quartz/content
-          cp quartz.config.yaml /tmp/quartz/quartz.config.yaml
-          KEY=$(sha256sum /tmp/quartz/package-lock.json quartz.config.yaml | sha256sum | cut -d' ' -f1)
-          echo "cache-key=quartz-v5-${RUNNER_OS}-${KEY}" >> "$GITHUB_OUTPUT"
+          kill "$OBS_PID" 2>/dev/null || true
 
-      - name: Cache Quartz dependencies and plugins
-        id: quartz-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            /tmp/quartz/node_modules
-            /tmp/quartz/.quartz
-            /tmp/quartz/.quartz-cache
-            /tmp/quartz/quartz.lock.json
-          key: ${{ steps.clone-quartz.outputs.cache-key }}
+      - name: Build Astro site and Pagefind index
+        run: npm run build
 
-      - name: Install Quartz dependencies and plugins
-        if: steps.quartz-cache.outputs.cache-hit != 'true'
-        run: |
-          cd /tmp/quartz
-          npm ci --no-audit --no-fund
-          npx quartz plugin install --from-config
-
-      - name: Build Quartz site
-        run: |
-          cd /tmp/quartz
-          set +e
-          npx quartz build > /tmp/quartz-build.log 2>&1
-          BUILD_STATUS=$?
-          set -e
-          # Redact broken-link target lines so public CI logs never leak unpublished note slugs/paths
-          grep -Ev '^ℹ \[links\]|removed by filter|Run with --verbose' /tmp/quartz-build.log || true
-          rm -f /tmp/quartz-build.log
-          exit $BUILD_STATUS
-
-      - name: Enhance YouTube and X embeds
-        run: node enhance-embeds.mjs /tmp/quartz/public
-
-      - name: Verify no unpublished directories leaked
-        run: |
-          for forbidden in .git Inbox Journal Templates Dashboards Assets; do
-            if [ -e "/tmp/quartz/public/$forbidden" ]; then
-              echo "Forbidden path found in build output: $forbidden" >&2
-              exit 1
-            fi
-          done
-
-      - name: Cleanup private workspace
+      - name: Cleanup private workspace and temporary files
         if: always()
         run: |
-          if [ -f /tmp/obsidian.pid ]; then
-            kill "$(cat /tmp/obsidian.pid)" 2>/dev/null || true
-          fi
-          rm -rf _kb /tmp/quartz-content /tmp/quartz/content /tmp/quartz-build.log /tmp/obsidian.log /tmp/obsidian.pid "$HOME/.config/obsidian"
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+          rm -rf "$GITHUB_WORKSPACE/_kb" \
+            "$GITHUB_WORKSPACE/src/content/notes" \
+            "$GITHUB_WORKSPACE/src/data/vault-graph.json" \
+            "$GITHUB_WORKSPACE/public/Attachments" \
+            "$HOME/.config/obsidian" \
+            /tmp/obsidian.log
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: /tmp/quartz/public
+          path: dist
 
   deploy:
-    name: Deploy to GitHub Pages
     needs: build
     runs-on: ubuntu-latest
     environment:

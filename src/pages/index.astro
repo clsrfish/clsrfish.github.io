@@ -1,0 +1,85 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { CATEGORY_META, formatDate, getPublishedNotes } from "../lib/vault";
+
+const all = await getPublishedNotes();
+const notes = all.filter((n) => n.folder === "Notes");
+const recent = notes.slice(0, 15);
+
+const catCounts = new Map<string, number>();
+const tagCounts = new Map<string, number>();
+for (const n of notes) {
+  if (n.category) catCounts.set(n.category, (catCounts.get(n.category) ?? 0) + 1);
+  for (const t of n.tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+}
+
+const categories = Object.entries(CATEGORY_META)
+  .sort((a, b) => a[1].order - b[1].order)
+  .map(([key, meta]) => ({ key, ...meta, count: catCounts.get(key) ?? 0 }));
+
+const topTags = [...tagCounts.entries()]
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 24);
+---
+
+<BaseLayout>
+  <section class="hero">
+    <h1>KnowledgeBase</h1>
+    <p>
+      个人公开笔记与长期思考沉淀，按 PARA 组织。当前共收录 {notes.length} 篇已发布笔记。
+    </p>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>分类</h2>
+      <a href="/categories">全部 →</a>
+    </div>
+    <div class="para-grid">
+      {categories.map((c) => (
+        <a class="para-card" href={`/categories/${encodeURIComponent(c.key)}`}>
+          <div class="para-card-top">
+            <strong>{c.label}</strong>
+            <span class="count">{c.count}</span>
+          </div>
+          <p>{c.desc}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>最近更新</h2>
+      <a href="/notes">全部笔记 →</a>
+    </div>
+    <ul class="note-list">
+      {recent.map((n) => (
+        <li class="note-item">
+          <div class="note-item-row">
+            <a class="note-item-title" href={`/${n.slug}`}>{n.title}</a>
+            <time class="note-item-date">{formatDate(n.updated)}</time>
+          </div>
+          {n.description && <p class="note-item-desc">{n.description}</p>}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  {topTags.length > 0 && (
+    <section>
+      <div class="section-head">
+        <h2>常用标签</h2>
+        <a href="/tags">全部标签 →</a>
+      </div>
+      <div class="tag-cloud">
+        {topTags.map(([tag, count]) => (
+          <a class="tag-pill" href={`/tags/${encodeURIComponent(tag)}`}>
+            <span>#{tag}</span>
+            <small>{count}</small>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</BaseLayout>

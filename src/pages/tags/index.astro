@@ -1,0 +1,28 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getPublishedNotes } from "../../lib/vault";
+
+const notes = (await getPublishedNotes()).filter((n) => n.folder === "Notes");
+const counts = new Map<string, number>();
+for (const n of notes) {
+  for (const t of n.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+}
+
+const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN"));
+---
+
+<BaseLayout title="标签">
+  <section class="hero">
+    <h1>标签</h1>
+    <p>共 {tags.length} 个标签。</p>
+  </section>
+
+  <div class="tag-cloud">
+    {tags.map(([tag, count]) => (
+      <a class="tag-pill" href={`/tags/${encodeURIComponent(tag)}`}>
+        <span>#{tag}</span>
+        <small>{count}</small>
+      </a>
+    ))}
+  </div>
+</BaseLayout>
